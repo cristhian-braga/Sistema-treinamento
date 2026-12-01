@@ -573,3 +573,14 @@ function desenharPlanta(vertices, verticesEnvelope, verticesConstrucao, anguloNo
         circulo.setAttribute("cx", px);
         circulo.setAttribute("cy", py);
         circulo.setAttribute("r", 4);
+        circulo.setAttribute("class", "verticeMarcador");
+        svg.appendChild(circulo);
+
+        const rotulo = document.createElementNS(svgNs, "text");
+        rotulo.setAttribute("x", rotuloX);
+        rotulo.setAttribute("y", rotuloY);
+        rotulo.setAttribute("class", "rotuloVertice");
+        rotulo.textContent = "P" + (indice + 1);
+        svg.appendChild(rotulo);
+    });
+}
