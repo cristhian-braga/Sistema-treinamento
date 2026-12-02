@@ -204,8 +204,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
         let verticesConstrucaoFinal = verticesEnvelope;
         if (taxaOcupacao > 0 && areaMaximaTO < areaEnvelope) {
-            const fatorEscala = Math.sqrt(areaMaximaTO / areaEnvelope);
-            verticesConstrucaoFinal = encolherPoligono(verticesEnvelope, fatorEscala);
+            verticesConstrucaoFinal = encolherAteArea(verticesEnvelope, areaMaximaTO);
         }
 
         const areaConstruivelFinal = calcularAreaPoligono(verticesConstrucaoFinal);
@@ -453,6 +452,37 @@ function calcularCentroide(vertices) {
     return { x: somaX / vertices.length, y: somaY / vertices.length };
 }
 
+// Reduz o polígono recuando todos os lados por igual até chegar na área desejada.
+// Diferente de escalar pelo centro, isso mantém o formato e nunca sai do envelope,
+// mesmo em terrenos em L ou côncavos.
+function encolherAteArea(poligono, areaAlvo) {
+    const xs = poligono.map(v => v.x);
+    const ys = poligono.map(v => v.y);
+    let baixo = 0;
+    let alto = Math.min(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) / 2;
+    let melhor = poligono;
+
+    for (let i = 0; i < 50; i++) {
+        const meio = (baixo + alto) / 2;
+        const candidato = calcularPoligonoRecuado(poligono, poligono.map(() => meio));
+
+        if (envelopeEhValido(poligono, candidato) && calcularAreaPoligono(candidato) >= areaAlvo) {
+            baixo = meio;
+            melhor = candidato;
+        } else {
+            alto = meio;
+        }
+    }
+
+    // caso raro: uma parte estreita some antes de chegar na área — ajusta o resto pelo centro
+    const areaMelhor = calcularAreaPoligono(melhor);
+    if (areaMelhor > areaAlvo * 1.001) {
+        melhor = encolherPoligono(melhor, Math.sqrt(areaAlvo / areaMelhor));
+    }
+
+    return melhor;
+}
+
 function encolherPoligono(vertices, fatorEscala) {
     const centro = calcularCentroide(vertices);
 
@@ -462,6 +492,17 @@ function encolherPoligono(vertices, fatorEscala) {
             y: centro.y + (v.y - centro.y) * fatorEscala
         };
     });
+}
+
+function poligonosSeCruzam(poligonoA, poligonoB) {
+    for (let i = 0; i < poligonoA.length; i++) {
+        const a1 = poligonoA[i], a2 = poligonoA[(i + 1) % poligonoA.length];
+        for (let j = 0; j < poligonoB.length; j++) {
+            const b1 = poligonoB[j], b2 = poligonoB[(j + 1) % poligonoB.length];
+            if (segmentosSeCruzam(a1, a2, b1, b2)) return true;
+        }
+    }
+    return false;
 }
 
 function pontoDentroPoligono(ponto, poligono) {
@@ -712,7 +753,8 @@ function desenharPlanta(vertices, verticesEnvelope, verticesConstrucao, anguloNo
             const deltaY = -deltaPixelY / escala;
 
             const tentativa = verticesAtuais.map(v => ({ x: v.x + deltaX, y: v.y + deltaY }));
-            const todosDentro = tentativa.every(v => pontoDentroPoligono(v, limite));
+            const todosDentro = tentativa.every(v => pontoDentroPoligono(v, limite)) &&
+                !poligonosSeCruzam(tentativa, limite);
 
             if (todosDentro) {
                 verticesAtuais = tentativa;

@@ -54,6 +54,14 @@ async function carregarHistorico() {
                 alert("Não foi possível excluir.");
             }
         });
+        const linkRobo = document.createElement("a");
+        linkRobo.className = "botaoRobo";
+        linkRobo.href = "/api/terrenos/" + terreno.id + "/robo";
+        linkRobo.setAttribute("download", "trajeto.json");
+        linkRobo.textContent = "Baixar p/ robô";
+        linkRobo.title = "Salve o arquivo trajeto.json dentro da pasta ROBO e envie para o EV3";
+        celulaAcao.appendChild(linkRobo);
+
         celulaAcao.appendChild(botaoExcluir);
         linha.appendChild(celulaAcao);
 

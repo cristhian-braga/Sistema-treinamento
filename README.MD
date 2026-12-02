@@ -34,3 +34,8 @@ O script está em `DB/schema.sql` caso queira rodar/ver no Workbench.
 | GET | `/api/terrenos/<id>` | um terreno, com `verticesConstrucao` (trajeto da área a marcar, em metros) |
 | POST | `/api/terrenos` | salva um cálculo |
 | DELETE | `/api/terrenos/<id>` | exclui |
+
+## Robô EV3
+
+O código do robô está na pasta `ROBO/` — veja `ROBO/LEIA-ME.md`.
+No Histórico, o botão **Baixar p/ robô** gera o `trajeto.json` que o robô usa.

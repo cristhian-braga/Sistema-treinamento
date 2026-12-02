@@ -309,3 +309,19 @@ body {
     background: #c0392b;
     color: #fff;
 }
+
+.botaoRobo {
+    display: inline-block;
+    padding: 6px 12px;
+    margin-right: 6px;
+    background: #1e7145;
+    color: #fff;
+    border-radius: 6px;
+    text-decoration: none;
+    font-size: 13px;
+    white-space: nowrap;
+}
+
+.botaoRobo:hover {
+    background: #15592f;
+}

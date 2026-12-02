@@ -150,6 +150,41 @@ def salvar_terreno():
         conn.close()
 
 
+@app.route("/api/terrenos/<int:terreno_id>/robo", methods=["GET"])
+@login_obrigatorio
+def exportar_trajeto_robo(terreno_id):
+    """Baixa o trajeto.json que vai para a pasta ROBO e depois para o EV3."""
+    conn = conectar()
+    try:
+        cursor = conn.cursor(dictionary=True)
+        cursor.execute(
+            "SELECT * FROM terrenos WHERE id = %s AND usuario_id = %s",
+            (terreno_id, session["usuario_id"]),
+        )
+        linha = cursor.fetchone()
+    finally:
+        conn.close()
+    if not linha:
+        return jsonify({"erro": "Terreno não encontrado."}), 404
+
+    terreno = _terreno_para_json(linha)
+    trajeto = {
+        "id": terreno["id"],
+        "criadoEm": terreno["criadoEm"],
+        "unidade": "metros",
+        "areaTotal": terreno["areaTotal"],
+        "areaConstruivel": terreno["areaConstruivel"],
+        "terreno": terreno["vertices"],
+        "construcao": terreno["verticesConstrucao"],
+    }
+    resposta = app.response_class(
+        json.dumps(trajeto, ensure_ascii=False, indent=2),
+        mimetype="application/json",
+    )
+    resposta.headers["Content-Disposition"] = "attachment; filename=trajeto.json"
+    return resposta
+
+
 @app.route("/api/terrenos/<int:terreno_id>", methods=["DELETE"])
 @login_obrigatorio
 def excluir_terreno(terreno_id):
