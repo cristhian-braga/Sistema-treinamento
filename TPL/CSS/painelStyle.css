@@ -241,3 +241,71 @@ body {
     fill: #c0392b;
     text-anchor: middle;
 }
+
+.tabelaHistorico {
+    width: 100%;
+    border-collapse: collapse;
+    background: #fff;
+    border: 1px solid #e0e0e0;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.tabelaHistorico th,
+.tabelaHistorico td {
+    padding: 12px 15px;
+    text-align: left;
+    font-size: 14px;
+    border-bottom: 1px solid #eee;
+}
+
+.tabelaHistorico th {
+    background: #f5f5f5;
+    color: #555;
+    font-weight: 600;
+}
+
+.navSair {
+    color: #1e7145;
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.botaoSalvar {
+    width: 100%;
+    margin-top: 15px;
+    padding: 10px;
+    background: #1e7145;
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.botaoSalvar:disabled {
+    background: #a5c4b3;
+    cursor: not-allowed;
+}
+
+.mensagemSalvar {
+    margin-top: 8px;
+    font-size: 13px;
+    min-height: 16px;
+}
+
+.mensagemSucesso { color: #1e7145; }
+.mensagemFalha { color: #c0392b; }
+
+.botaoExcluir {
+    padding: 6px 12px;
+    background: #fff;
+    color: #c0392b;
+    border: 1px solid #c0392b;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.botaoExcluir:hover {
+    background: #c0392b;
+    color: #fff;
+}

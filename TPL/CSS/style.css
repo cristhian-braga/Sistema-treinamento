@@ -58,3 +58,11 @@ body {
   color: #2d6cdf;
   text-decoration: none;
 }
+.mensagemErro {
+    background: #fdecea;
+    color: #c0392b;
+    border-radius: 6px;
+    padding: 8px 10px;
+    font-size: 13px;
+    margin-bottom: 12px;
+}

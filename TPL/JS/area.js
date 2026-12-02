@@ -69,10 +69,33 @@ document.addEventListener("DOMContentLoaded", function () {
         return vertices;
     }
 
+    function contarLinhasIncompletas() {
+        let incompletas = 0;
+        corpoTabela.querySelectorAll("tr").forEach(function (linha) {
+            const x = parseFloat(linha.querySelector(".inputX").value);
+            const y = parseFloat(linha.querySelector(".inputY").value);
+            if (isNaN(x) || isNaN(y)) incompletas++;
+        });
+        return incompletas;
+    }
+
+    let ultimoCalculo = null;
+    const btnSalvar = document.getElementById("btnSalvarHistorico");
+    const mensagemSalvar = document.getElementById("mensagemSalvar");
+
+    function limparResultados() {
+        ultimoCalculo = null;
+        btnSalvar.disabled = true;
+        ["areaTotal", "areaConstruivel", "areaMaximaTO", "perimetro", "totalVertices"].forEach(function (id) {
+            document.getElementById(id).innerText = "—";
+        });
+    }
+
     function redesenharPlanta() {
         const vertices = obterVerticesValidos();
         const angulo = parseFloat(document.getElementById("anguloNorte").value) || 0;
         desenharPlanta(vertices, null, null, angulo);
+        limparResultados();
     }
 
     document.getElementById("btnAdicionarVertice").addEventListener("click", adicionarLinhaVertice);
@@ -92,30 +115,50 @@ document.addEventListener("DOMContentLoaded", function () {
 
         const leitor = new FileReader();
         leitor.onload = function (evento) {
-            const linhas = evento.target.result.trim().split("\n");
+            const pontos = lerPontosCsv(evento.target.result);
+
+            if (pontos.length === 0) {
+                alert("Nenhuma coordenada válida encontrada no CSV. Use uma linha por vértice no formato X,Y (ou X;Y).");
+                return;
+            }
+
             corpoTabela.innerHTML = "";
 
-            linhas.forEach(function (linha) {
-                const [x, y] = linha.split(",").map(valor => parseFloat(valor.trim()));
+            pontos.forEach(function (ponto) {
                 adicionarLinhaVertice();
                 const ultimaLinha = corpoTabela.lastElementChild;
-                ultimaLinha.querySelector(".inputX").value = x;
-                ultimaLinha.querySelector(".inputY").value = y;
+                ultimaLinha.querySelector(".inputX").value = ponto.x;
+                ultimaLinha.querySelector(".inputY").value = ponto.y;
             });
 
             atualizarOpcoesLadoFrente();
             redesenharPlanta();
         };
         leitor.readAsText(arquivo);
+
+        // permite importar o mesmo arquivo de novo
+        e.target.value = "";
     });
 
     document.getElementById("formTerreno").addEventListener("submit", function (e) {
         e.preventDefault();
 
+        limparResultados();
+
         const vertices = obterVerticesValidos();
+
+        if (contarLinhasIncompletas() > 0) {
+            alert("Preencha X e Y de todos os vértices ou remova as linhas vazias.");
+            return;
+        }
 
         if (vertices.length < 3) {
             alert("Preencha pelo menos 3 vértices.");
+            return;
+        }
+
+        if (temPontosRepetidosEmSequencia(vertices)) {
+            alert("Há vértices seguidos com as mesmas coordenadas. Remova o ponto repetido.");
             return;
         }
 
@@ -133,12 +176,29 @@ document.addEventListener("DOMContentLoaded", function () {
         const recuoLateralFundo = parseFloat(document.getElementById("recuoLateralFundo").value) || 0;
         const taxaOcupacao = parseFloat(document.getElementById("taxaOcupacao").value) || 0;
 
+        if (recuoFrontal < 0 || recuoLateralFundo < 0) {
+            alert("Os recuos não podem ser negativos.");
+            return;
+        }
+
+        if (taxaOcupacao < 0 || taxaOcupacao > 100) {
+            alert("A taxa de ocupação deve estar entre 0 e 100%.");
+            return;
+        }
+
         const recuosPorAresta = vertices.map(function (_, indice) {
             return indice === indiceFrente ? recuoFrontal : recuoLateralFundo;
         });
 
         const temRecuo = recuoFrontal > 0 || recuoLateralFundo > 0;
         const verticesEnvelope = temRecuo ? calcularPoligonoRecuado(vertices, recuosPorAresta) : vertices;
+
+        if (temRecuo && !envelopeEhValido(vertices, verticesEnvelope)) {
+            desenharPlanta(vertices, null, null, angulo);
+            alert("Os recuos são maiores que o terreno: não sobra área construível. Diminua os recuos.");
+            return;
+        }
+
         const areaEnvelope = calcularAreaPoligono(verticesEnvelope);
         const areaMaximaTO = area * (taxaOcupacao / 100);
 
@@ -157,8 +217,108 @@ document.addEventListener("DOMContentLoaded", function () {
         document.getElementById("areaMaximaTO").innerText = areaMaximaTO.toFixed(2) + " m²";
         document.getElementById("perimetro").innerText = perimetro.toFixed(2) + " m";
         document.getElementById("totalVertices").innerText = vertices.length + " pontos";
+
+        ultimoCalculo = {
+            vertices: vertices,
+            ladoFrente: indiceFrente,
+            anguloNorte: angulo,
+            recuoFrontal: recuoFrontal,
+            recuoLateralFundo: recuoLateralFundo,
+            taxaOcupacao: taxaOcupacao,
+            areaTotal: area,
+            areaConstruivel: areaConstruivelFinal,
+            perimetro: perimetro
+        };
+        btnSalvar.disabled = false;
+        mensagemSalvar.innerText = "";
+    });
+
+    btnSalvar.addEventListener("click", async function () {
+        if (!ultimoCalculo) return;
+
+        // posição atual do prédio (pode ter sido arrastado na planta)
+        const dados = Object.assign({}, ultimoCalculo, { verticesConstrucao: construcaoAtual });
+
+        btnSalvar.disabled = true;
+        mensagemSalvar.className = "mensagemSalvar";
+        mensagemSalvar.innerText = "Salvando...";
+
+        try {
+            const resposta = await fetch("/api/terrenos", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(dados)
+            });
+            const corpo = await resposta.json().catch(() => ({}));
+
+            if (resposta.status === 401) {
+                window.location.href = "/login";
+                return;
+            }
+            if (!resposta.ok) throw new Error(corpo.erro || "Erro ao salvar.");
+
+            mensagemSalvar.className = "mensagemSalvar mensagemSucesso";
+            mensagemSalvar.innerText = "Terreno salvo no histórico.";
+        } catch (erro) {
+            mensagemSalvar.className = "mensagemSalvar mensagemFalha";
+            mensagemSalvar.innerText = erro.message;
+            btnSalvar.disabled = false;
+        }
     });
 });
+
+function lerPontosCsv(texto) {
+    const pontos = [];
+
+    texto.split(/\r?\n/).forEach(function (linha) {
+        linha = linha.trim();
+        if (linha === "") return;
+
+        // Excel em português usa ";" como separador e "," como decimal
+        let partes;
+        if (linha.includes(";")) {
+            partes = linha.split(";").map(valor => valor.trim().replace(",", "."));
+        } else {
+            partes = linha.split(",").map(valor => valor.trim());
+        }
+
+        const x = Number(partes[0]);
+        const y = Number(partes[1]);
+
+        // ignora cabeçalho (ex.: "x,y") e linhas sem número
+        if (partes.length < 2 || partes[0] === "" || partes[1] === "" || isNaN(x) || isNaN(y)) return;
+
+        pontos.push({ x: x, y: y });
+    });
+
+    return pontos;
+}
+
+function temPontosRepetidosEmSequencia(vertices) {
+    const total = vertices.length;
+    for (let i = 0; i < total; i++) {
+        const atual = vertices[i];
+        const proximo = vertices[(i + 1) % total];
+        if (atual.x === proximo.x && atual.y === proximo.y) return true;
+    }
+    return false;
+}
+
+function envelopeEhValido(vertices, verticesEnvelope) {
+    if (verticesEnvelope.some(v => !isFinite(v.x) || !isFinite(v.y))) return false;
+
+    // se o recuo "passa do meio", os lados do envelope ficam com direção
+    // invertida (ou com comprimento zero) em relação aos lados do terreno
+    const total = vertices.length;
+    for (let i = 0; i < total; i++) {
+        const o1 = vertices[i], o2 = vertices[(i + 1) % total];
+        const e1 = verticesEnvelope[i], e2 = verticesEnvelope[(i + 1) % total];
+        const produto = (o2.x - o1.x) * (e2.x - e1.x) + (o2.y - o1.y) * (e2.y - e1.y);
+        if (produto <= 1e-9) return false;
+    }
+
+    return poligonoEhSimples(verticesEnvelope);
+}
 
 function calcularAreaPoligono(vertices) {
     let soma = 0;
@@ -331,6 +491,12 @@ function calcularPassoRegua(intervalo) {
     return passosPossiveis[passosPossiveis.length - 1];
 }
 
+function formatarRotuloRegua(valor) {
+    // passo de 0,5 m: mostra "0.5", "1.5" em vez de arredondar e repetir números
+    const arredondado = Math.round(valor * 10) / 10;
+    return Number.isInteger(arredondado) ? String(arredondado) : arredondado.toFixed(1);
+}
+
 function desenharReguaEixos(svg, svgNs, converterX, converterY, minX, maxX, minY, maxY) {
     const passoX = calcularPassoRegua(maxX - minX);
     const passoY = calcularPassoRegua(maxY - minY);
@@ -351,7 +517,7 @@ function desenharReguaEixos(svg, svgNs, converterX, converterY, minX, maxX, minY
         rotulo.setAttribute("x", px);
         rotulo.setAttribute("y", yEixo + 16);
         rotulo.setAttribute("class", "rotuloRegua");
-        rotulo.textContent = x.toFixed(0);
+        rotulo.textContent = formatarRotuloRegua(x);
         svg.appendChild(rotulo);
     }
 
@@ -372,7 +538,7 @@ function desenharReguaEixos(svg, svgNs, converterX, converterY, minX, maxX, minY
         rotulo.setAttribute("y", py + 4);
         rotulo.setAttribute("class", "rotuloRegua");
         rotulo.setAttribute("text-anchor", "end");
-        rotulo.textContent = y.toFixed(0);
+        rotulo.textContent = formatarRotuloRegua(y);
         svg.appendChild(rotulo);
     }
 }
@@ -409,6 +575,9 @@ function desenharBussola(svg, svgNs, anguloGraus) {
 
     svg.appendChild(grupo);
 }
+
+let controleArraste = null;
+let construcaoAtual = null; // vértices do prédio na posição atual (trajeto a marcar)
 
 function desenharPlanta(vertices, verticesEnvelope, verticesConstrucao, anguloNorte) {
     const svgNs = "http://www.w3.org/2000/svg";
@@ -507,6 +676,7 @@ function desenharPlanta(vertices, verticesEnvelope, verticesConstrucao, anguloNo
     if (construcao && verticesConstrucao) {
         const limite = (verticesEnvelope && verticesEnvelope.length >= 3) ? verticesEnvelope : vertices;
         let verticesAtuais = verticesConstrucao.map(v => ({ x: v.x, y: v.y }));
+        construcaoAtual = verticesAtuais;
         let arrastando = false;
         let ultimoMouseX = 0;
         let ultimoMouseY = 0;
@@ -523,11 +693,17 @@ function desenharPlanta(vertices, verticesEnvelope, verticesConstrucao, anguloNo
             evento.preventDefault();
         });
 
+        // remove os listeners do desenho anterior para não acumularem a cada cálculo
+        if (controleArraste) controleArraste.abort();
+        controleArraste = new AbortController();
+        const opcoesListener = { signal: controleArraste.signal };
+
         document.addEventListener("mousemove", function (evento) {
             if (!arrastando) return;
 
-            const retanguloSvg = svg.getBoundingClientRect();
-            const escalaTela = svgWidth / retanguloSvg.width;
+            // escala real do viewBox na tela (vale tanto se o SVG for limitado pela largura quanto pela altura)
+            const matriz = svg.getScreenCTM();
+            const escalaTela = matriz ? 1 / matriz.a : svgWidth / svg.getBoundingClientRect().width;
 
             const deltaPixelX = (evento.clientX - ultimoMouseX) * escalaTela;
             const deltaPixelY = (evento.clientY - ultimoMouseY) * escalaTela;
@@ -540,16 +716,23 @@ function desenharPlanta(vertices, verticesEnvelope, verticesConstrucao, anguloNo
 
             if (todosDentro) {
                 verticesAtuais = tentativa;
+                construcaoAtual = verticesAtuais;
                 atualizarDesenhoConstrucao();
             }
 
             ultimoMouseX = evento.clientX;
             ultimoMouseY = evento.clientY;
-        });
+        }, opcoesListener);
 
         document.addEventListener("mouseup", function () {
             arrastando = false;
-        });
+        }, opcoesListener);
+    } else {
+        construcaoAtual = null;
+        if (controleArraste) {
+            controleArraste.abort();
+            controleArraste = null;
+        }
     }
 
     if (vertices.length === 0) return;

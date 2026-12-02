@@ -3,16 +3,16 @@
     <head>
         <meta charset="UTF-8">
         <title>Levantamento de Terreno</title>
-        <link rel="stylesheet" href="../CSS/painelStyle.css">
-        <script src="../JS/area.js"></script>
+        <link rel="stylesheet" href="/CSS/painelStyle.css">
+        <script src="/JS/area.js"></script>
     </head>
     <body>
 
         <nav class="navbar">
             <div class="navTitulo">Levantamento de terreno</div>
-            <a href="area.html" class="navAba navAbaAtiva">Área construível</a>
-            <a href="historico.html" class="navAba">Histórico</a>
-            <div class="navEquipe">Área de trabalho da equipe</div>
+            <a href="/area" class="navAba navAbaAtiva">Área construível</a>
+            <a href="/historico" class="navAba">Histórico</a>
+            <div class="navEquipe">{{ nome }} · <a href="/logout" class="navSair">Sair</a></div>
         </nav>
 
         <div class="paginaConteudo">
@@ -71,6 +71,9 @@
                     <p class="cardDescricao">Visualização a partir dos vértices informados.</p>
 
                     <svg id="plantaSvg" viewBox="0 0 600 400" class="plantaSvg"></svg>
+
+                    <button type="button" id="btnSalvarHistorico" class="botaoSalvar" disabled>Salvar no histórico</button>
+                    <p id="mensagemSalvar" class="mensagemSalvar"></p>
                 </div>
             </div>
 

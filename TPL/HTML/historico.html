@@ -3,15 +3,15 @@
 <head>
     <meta charset="UTF-8">
     <title>Histórico de Terrenos</title>
-    <link rel="stylesheet" href="../CSS/painelStyle.css">
+    <link rel="stylesheet" href="/CSS/painelStyle.css">
 </head>
 <body>
 
     <nav class="navbar">
         <div class="navTitulo">Levantamento de terreno</div>
-        <a href="area.html" class="navAba">Área construível</a>
-        <a href="historico.html" class="navAba navAbaAtiva">Histórico</a>
-        <div class="navEquipe">Área de trabalho da equipe</div>
+        <a href="/area" class="navAba">Área construível</a>
+        <a href="/historico" class="navAba navAbaAtiva">Histórico</a>
+        <div class="navEquipe">{{ nome }} · <a href="/logout" class="navSair">Sair</a></div>
     </nav>
 
     <div class="paginaConteudo">
@@ -29,10 +29,11 @@
                 </tr>
             </thead>
             <tbody id="corpoHistorico">
-                <!-- vai ser preenchido quando o backend estiver pronto -->
             </tbody>
         </table>
+        <p id="historicoVazio" class="subtitulo" style="display:none; margin-top:15px;">Nenhum terreno salvo ainda. Calcule um terreno e clique em "Salvar no histórico".</p>
     </div>
 
+    <script src="/JS/historico.js"></script>
 </body>
 </html>
