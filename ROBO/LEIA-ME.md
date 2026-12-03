@@ -14,7 +14,19 @@
    - Opcional: motor médio na porta **A** para subir/descer a caneta. Sem ele, o robô para e pede
      na tela para você abaixar/levantar a caneta à mão (apertando o botão do meio).
 
-## Passo a passo para testar
+## Primeiro: testar as portas
+
+1. Abra a pasta **ROBO** no VS Code e conecte no EV3 (passos 3 a 5 abaixo).
+2. Aperte **Ctrl+Shift+D**, escolha **Testar portas** no menu de cima e aperte **F5**.
+3. O EV3 mostra o que está ligado em cada porta e gira um motor de cada vez, dizendo
+   o que ele deveria ser (roda esquerda, direita, caneta). Vá apertando o botão do meio.
+4. No fim ele anda 10 cm para frente e gira 90° para a esquerda.
+   - Ligou em outra porta? Mude `PORTA_MOTOR_...` no **config.py**.
+   - Andou para trás? `MOTORES_INVERTIDOS = True` no **config.py**.
+   - Girou para a direita? Troque as portas das rodas no **config.py**.
+5. Volte para **Download and Run** no menu para rodar o programa de verdade.
+
+## Passo a passo para marcar a área
 
 1. No sistema, vá em **Histórico** e clique em **Baixar p/ robô** no terreno desejado.
 2. Salve o arquivo `trajeto.json` **dentro desta pasta ROBO**, substituindo o que está aqui
@@ -28,10 +40,12 @@
    **virado na direção do ponto P2**. Aperte o **botão do meio** do EV3.
 8. Para parar no meio: segure o **botão da esquerda** (a caneta é levantada).
 
-## Ajustes (no começo do `main.py`)
+## Ajustes (no `config.py`)
 
 | Configuração | Para que serve |
 |---|---|
+| `PORTA_MOTOR_ESQUERDO` / `DIREITO` / `CANETA` | em qual porta está cada motor |
+| `MOTORES_INVERTIDOS` | `True` se o robô andar para trás quando deveria ir para frente |
 | `DIAMETRO_RODA_MM` | diâmetro da roda. Se o desenho sair **maior ou menor** que o esperado, ajuste aqui |
 | `DISTANCIA_ENTRE_RODAS_MM` | distância entre as rodas. Se os **cantos não fecharem** (giro de mais ou de menos), ajuste aqui |
 | `TAMANHO_MAXIMO_CM` | tamanho do maior lado do terreno no chão (padrão 60 cm) |

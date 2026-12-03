@@ -99,7 +99,7 @@ class Falso:
 
 
 class MotorFalso:
-    def __init__(self, porta):
+    def __init__(self, porta, sentido=None):
         self.porta = porta
 
     def run_angle(self, vel, ang):
@@ -133,6 +133,7 @@ modulos = {
     "pybricks.parameters": types.SimpleNamespace(
         Port=types.SimpleNamespace(A="A", B="B", C="C", D="D"),
         Button=types.SimpleNamespace(CENTER="CENTER", LEFT="LEFT"),
+        Direction=types.SimpleNamespace(CLOCKWISE="horario", COUNTERCLOCKWISE="anti"),
     ),
     "pybricks.robotics": types.SimpleNamespace(DriveBase=DriveBaseFalso),
     "pybricks.tools": types.SimpleNamespace(wait=lambda ms: None),
@@ -153,4 +154,38 @@ assert giros == [-v for c, v in comandos if c == "girar"], "sinal do giro errado
 assert retas == [v for c, v in comandos if c == "andar"]
 assert canetas == [90, -90], canetas
 print("OK  main.py com EV3 falso: {} giros, {} retas, caneta desceu e subiu".format(len(giros), len(retas)))
-print("\nTodos os testes passaram.")
+
+
+# ---- roda o teste_portas.py com só as rodas ligadas (B e C) ----
+registro.clear()
+
+
+class MotorSoRodas(MotorFalso):
+    def __init__(self, porta, sentido=None):
+        if porta not in ("B", "C"):
+            raise OSError("porta vazia")
+        super().__init__(porta, sentido)
+
+
+class FalsoSempreAperta(Falso):
+    def _pressed(self):
+        # alterna apertado/solto para cada esperar_botao_meio terminar
+        self._apertos = getattr(self, "_alterna", False)
+        self._alterna = not self._apertos
+        return ["CENTER"] if self._apertos else []
+
+
+sys.modules["pybricks.ev3devices"] = types.SimpleNamespace(Motor=MotorSoRodas)
+sys.modules["pybricks.hubs"] = types.SimpleNamespace(EV3Brick=FalsoSempreAperta)
+os.chdir(PASTA)
+try:
+    import teste_portas  # noqa: E402,F401
+finally:
+    os.chdir(cwd)
+telas = [r[1:] for r in registro if r[0] == "tela"]
+assert ("A: vazia",) in telas and ("B: motor",) in telas and ("C: motor",) in telas, telas[:6]
+assert ("config: roda ESQUERDA",) in telas and ("config: roda DIREITA",) in telas
+assert ("straight", 100) in registro and ("turn", -90) in registro
+print("OK  teste_portas.py com EV3 falso: achou B e C, girou cada roda, andou 10 cm e girou 90")
+print()
+print("Todos os testes passaram.")

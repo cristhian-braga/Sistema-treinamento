@@ -7,6 +7,13 @@
             "request": "launch",
             "program": "/home/robot/${workspaceFolderBasename}/main.py",
             "interactiveTerminal": false
+        },
+        {
+            "name": "Testar portas",
+            "type": "ev3devBrowser",
+            "request": "launch",
+            "program": "/home/robot/${workspaceFolderBasename}/teste_portas.py",
+            "interactiveTerminal": false
         }
     ]
 }

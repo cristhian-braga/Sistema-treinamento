@@ -6,37 +6,19 @@
 #      trajeto.json nesta pasta ROBO (substituindo o de exemplo).
 #   2. Coloque o robô com o centro (entre as rodas, onde fica a caneta) em cima
 #      do ponto P1 do terreno, virado na direção do ponto P2.
-#   3. No VS Code: aba do EV3 > conectar no robô > F5 (Download and Run).
-#   4. No robô, aperte o botão do MEIO para começar.
+#   3. Ajuste as portas e medidas no config.py.
+#   4. No VS Code: aba do EV3 > conectar no robô > F5 (Download and Run).
+#   5. No robô, aperte o botão do MEIO para começar.
 
 from pybricks.hubs import EV3Brick
 from pybricks.ev3devices import Motor
-from pybricks.parameters import Port, Button
+from pybricks.parameters import Button, Direction
 from pybricks.robotics import DriveBase
 from pybricks.tools import wait
 
 import trajeto
 
-# ---------------- AJUSTE AQUI PARA O SEU ROBÔ ----------------
-PORTA_MOTOR_ESQUERDO = Port.B
-PORTA_MOTOR_DIREITO = Port.C
-PORTA_MOTOR_CANETA = Port.A      # motor médio que sobe/desce a caneta (se não tiver, abaixe à mão)
-
-DIAMETRO_RODA_MM = 55.5          # roda padrão do kit EV3 Education
-DISTANCIA_ENTRE_RODAS_MM = 104   # medida do centro de uma roda ao centro da outra
-
-ANGULO_CANETA = 90               # quanto o motor da caneta gira para abaixar (graus)
-VELOCIDADE_CANETA = 200          # graus/s
-
-TAMANHO_MAXIMO_CM = 60           # o maior lado do terreno vira este tamanho no chão
-DESENHAR_TERRENO = False         # True = também desenha o contorno do terreno
-VOLTAR_AO_INICIO = True          # volta para P1 no final
-
-VELOCIDADE_RETA = 100            # mm/s  (mais devagar = mais preciso)
-VELOCIDADE_GIRO = 60             # graus/s
-
-ARQUIVO_TRAJETO = "trajeto.json"
-# --------------------------------------------------------------
+from config import *  # noqa: F401,F403  (portas, medidas e velocidades: edite o config.py)
 
 ev3 = EV3Brick()
 
@@ -88,8 +70,9 @@ def main():
         dados, TAMANHO_MAXIMO_CM, DESENHAR_TERRENO, VOLTAR_AO_INICIO
     )
 
-    motor_esquerdo = Motor(PORTA_MOTOR_ESQUERDO)
-    motor_direito = Motor(PORTA_MOTOR_DIREITO)
+    sentido = Direction.COUNTERCLOCKWISE if MOTORES_INVERTIDOS else Direction.CLOCKWISE
+    motor_esquerdo = Motor(PORTA_MOTOR_ESQUERDO, sentido)
+    motor_direito = Motor(PORTA_MOTOR_DIREITO, sentido)
     robo = DriveBase(motor_esquerdo, motor_direito, DIAMETRO_RODA_MM, DISTANCIA_ENTRE_RODAS_MM)
     robo.settings(VELOCIDADE_RETA, VELOCIDADE_RETA, VELOCIDADE_GIRO, VELOCIDADE_GIRO)
 
